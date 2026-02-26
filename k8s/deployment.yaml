@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openshift-ai-agent-config
+data:
+  LLM_API_URL: "http://your-llm-service:8000/v1"
+  LLM_MODEL: "gpt-4"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openshift-ai-agent-secret
+type: Opaque
+stringData:
+  LLM_API_KEY: "your-api-key-here"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openshift-ai-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openshift-ai-agent
+  template:
+    metadata:
+      labels:
+        app: openshift-ai-agent
+    spec:
+      containers:
+      - name: agent
+        image: your-registry/openshift-ai-competitor-agent:latest
+        ports:
+        - containerPort: 8000
+        envFrom:
+        - configMapRef:
+            name: openshift-ai-agent-config
+        - secretRef:
+            name: openshift-ai-agent-secret
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openshift-ai-agent
+spec:
+  selector:
+    app: openshift-ai-agent
+  ports:
+  - port: 80
+    targetPort: 8000
+  type: ClusterIP
